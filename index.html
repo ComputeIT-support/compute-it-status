@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Repair status</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1b;--mute:#6b675b;--line:#e6e2d6;--accent:#c6613f;--ok:#3d7a4f}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302d;--ink:#ece9df;--mute:#a7a293;--line:#45443e;--accent:#e07a57;--ok:#7bbf8e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}h1,h2{font-family:ui-serif,Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.01em}
+h1{font-size:30px;margin:6px 0 2px}h2{font-size:21px;margin:26px 0 8px}.brand{color:var(--accent);font-weight:600;letter-spacing:.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}.mute{color:var(--mute)}.hidden{display:none!important}
+input{width:100%;font:inherit;font-size:22px;letter-spacing:.25em;text-transform:uppercase;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 20px;background:var(--accent);color:#fff;cursor:pointer;width:100%;margin-top:12px}
+.err{color:#b42318;margin-top:10px}.steps{display:flex;gap:6px;margin:14px 0 4px}.step{flex:1;height:7px;border-radius:5px;background:var(--line)}.step.on{background:var(--accent)}
+.labels{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.est{font-size:26px;font-family:ui-serif,Georgia,serif}.note{font-size:14px;color:var(--mute);margin-top:6px}
+</style></head><body><div class="wrap">
+<div class="brand" id="brand">Compute IT</div>
+<h1 id="title">Repair status</h1>
+<div id="gate" class="card"><p class="mute" id="gate-text">Enter the access code you were given to see your repair.</p>
+<input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button id="go">Show my repair</button><div class="err hidden" id="err"></div></div>
+<div id="view" class="hidden"></div>
+<p class="mute" style="font-size:13px;margin-top:30px">This page is private. Only someone with the link and your code can read it.</p>
+</div>
+<script>
+(function(){
+  var m=/[#&?]t=([A-Za-z0-9_-]+)/.exec(location.hash+location.search), token=m&&m[1], code="", timer=null;
+  function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  function norm(c){return c.toUpperCase().replace(/[^A-Z0-9]/g,"");}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function decrypt(blob,c){
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw",enc.encode(norm(c)),"PBKDF2",false,["deriveKey"]).then(function(k){
+      return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(blob.salt),iterations:blob.iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);
+    }).then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(blob.iv)},key,b64(blob.ct));})
+    .then(function(buf){return JSON.parse(new TextDecoder().decode(buf));});
+  }
+  var STEPS=[["intake","Received"],["diagnosing","Diagnosing"],["in repair","Repair"],["ready","Ready"],["picked up","Done"]];
+  function stepIndex(s){if(s==="waiting for parts")return 2;if(s==="cancelled")return -1;for(var i=0;i<STEPS.length;i++)if(STEPS[i][0]===s)return i;return 0;}
+  function render(p){
+    document.getElementById("brand").textContent=(p.shop&&p.shop.name)||"Compute IT";
+    document.getElementById("title").textContent="Hi"+(p.name?" "+p.name:"")+", here is your repair";
+    var idx=stepIndex(p.status),h="";
+    h+='<div class="card"><span class="badge">'+esc(p.status_label)+'</span> <span class="mute">&nbsp;'+esc(p.ref)+(p.device?' &middot; '+esc(p.device):'')+'</span>';
+    if(idx>=0){h+='<div class="steps">'+STEPS.map(function(s,i){return '<div class="step'+(i<=idx?' on':'')+'"></div>';}).join('')+'</div><div class="labels">'+STEPS.map(function(s){return '<span>'+s[1]+'</span>';}).join('')+'</div>';}
+    if(p.message)h+='<p style="margin-top:16px">'+esc(p.message)+'</p>';
+    h+='</div>';
+    if(p.done&&p.done.length)h+='<h2>What we have done</h2><ul>'+p.done.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
+    if(p.todo&&p.todo.length)h+='<h2>Still to do</h2><ul>'+p.todo.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
+    var e=p.estimate||{};
+    h+='<h2>'+(e.kind==="exact"?"Total":"Estimated price")+'</h2><div class="card"><div class="est">'+esc(e.text||"")+'</div>';
+    if(e.kind==="about")h+='<div class="note">Includes sales tax. This is an estimate, not a final bill. We will contact you before doing anything that changes it.</div>';
+    else if(e.kind==="exact")h+='<div class="note">Includes sales tax.</div>';
+    h+='</div>';
+    var s=p.shop||{};h+='<h2>Questions?</h2><p class="mute">'+[s.name,s.phone,s.email,s.address].filter(Boolean).map(esc).join('<br>')+'</p><p class="note">Updated '+esc(p.updated||"")+'</p>';
+    var v=document.getElementById("view");v.innerHTML=h;v.classList.remove("hidden");document.getElementById("gate").classList.add("hidden");
+  }
+  function load(){
+    return fetch("c/"+token+".json?"+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("notfound");return r.json();})
+      .then(function(blob){return decrypt(blob,code);}).then(render);
+  }
+  function show(msg){var e=document.getElementById("err");e.textContent=msg;e.classList.remove("hidden");}
+  document.getElementById("go").onclick=function(){
+    document.getElementById("err").classList.add("hidden"); code=document.getElementById("code").value;
+    if(!token){return show("This link is incomplete. Please use the full link you were sent.");}
+    if(norm(code).length<4){return show("Please enter your code.");}
+    load().then(function(){clearInterval(timer);timer=setInterval(function(){load().catch(function(){});},60000);})
+      .catch(function(e){show(e&&e.message==="notfound"?"We could not find this repair yet. Please try again in a few minutes, or call us.":"That code does not match. Please check it and try again.");});
+  };
+  document.getElementById("code").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("go").click();});
+  if(!token){document.getElementById("gate-text").textContent="This link is incomplete. Please use the full link you were sent.";}
+})();
+</script></body></html>
