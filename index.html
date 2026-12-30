@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1f6fd6"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Repair status</title>
 <style>
@@ -77,4 +77,13 @@ setInterval(function(){if(v.classList.contains("hidden"))return;bar.classList.re
 <script>(function(){var v=document.getElementById("view"),N={"Received":"We have your device and will check it next.","Diagnos":"We are finding the cause. We will contact you before any paid repair.","Wait":"A part is on the way. We will let you know when it arrives.","Repair":"The repair is in progress.","Ready":"Your device is ready. Contact us to arrange delivery or pickup.","Done":"All finished. Thank you! Contact us if anything comes back.","Picked":"All finished. Thank you! Contact us if anything comes back."};
 new MutationObserver(function(){if(v.querySelector(".next")||!v.querySelector(".badge"))return;var b=v.querySelector(".badge").textContent,t="",k;for(k in N)if(b.toLowerCase().indexOf(k.toLowerCase())>=0){t=N[k];break}
 var d=document.createElement("div");d.className="card next";d.innerHTML="<b>What happens next</b><br>"+(t||"Contact us with any question.")+"<a class='ok' target='_blank'>Ask us about this repair</a>";d.querySelector("a").href="https://wa.me/18452372522?text="+encodeURIComponent("Hi Compute IT, a question about my repair: "+b);v.querySelector(".card").after(d)}).observe(v,{childList:true})})();</script>
+<script id="v18">(function(){var c=document.getElementById("code"),go=document.getElementById("go"),err=document.getElementById("err"),v=document.getElementById("view"),i=document.getElementById("logo");
+if(i){var f=document.createElement("link");f.rel="icon";f.href=i.src;document.head.appendChild(f)}
+c.setAttribute("autocapitalize","characters");c.setAttribute("autocomplete","off");c.setAttribute("spellcheck","false");c.setAttribute("aria-label","Access code");err.setAttribute("aria-live","polite");
+c.addEventListener("input",function(){var x=c.value.replace(/\s/g,"").toUpperCase();if(x!=c.value)c.value=x});
+var label=go.textContent;go.addEventListener("click",function(){go.textContent="Checking...";setTimeout(function(){go.textContent=label},1200)});
+addEventListener("offline",function(){err.textContent="You are offline. Connect to the internet and try again."});addEventListener("online",function(){err.textContent=""});
+var p=document.createElement("button");p.textContent="Print or save";p.className="pr";p.onclick=function(){print()};v.after(p);setInterval(function(){p.style.display=v.classList.contains("hidden")?"none":"block"},800)})();</script>
+<style>.pr{display:none;margin:12px auto;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--accent)}@media print{.pr,.act,.ok{display:none!important}}</style>
+<noscript><p style="text-align:center">Please turn on JavaScript to see your repair status.</p></noscript>
 </body></html>
